@@ -1,0 +1,471 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Registro de artículos</title>
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <div id="app">
+    <div class="topbar">
+      <div style="flex:1;position:relative">
+        <input id="search" type="search" placeholder="Buscar código, descripción o grupo" disabled autocomplete="off" />
+        <!-- suggestion dropdown -->
+        <div id="suggestions" class="suggestions" aria-hidden="true"></div>
+      </div>
+      <select id="groupFilter" disabled>
+        <option value="">(Todos los grupos)</option>
+      </select>
+      <button id="clear" disabled>Limpiar</button>
+    </div>
+
+    <div class="summary">
+      <div id="count">Registros: 0</div>
+      <div id="total">Total costo: $0.00</div>
+    </div>
+
+    <!-- Captured items: shows codes saved with their system/physical existences as a visible table with columns -->
+    <div id="capturedList" class="captured-list" aria-live="polite" style="display:none;">
+      <h4>Capturados</h4>
+      <div style="overflow:auto;">
+        <table id="capturedItemsTable" style="width:100%;border-collapse:collapse;font-size:13px;">
+          <thead>
+            <tr>
+              <th style="text-align:left;padding:8px;border-bottom:1px solid rgba(0,0,0,0.06)">Código</th>
+              <th style="text-align:left;padding:8px;border-bottom:1px solid rgba(0,0,0,0.06)">Descripción</th>
+              <th style="text-align:right;padding:8px;border-bottom:1px solid rgba(0,0,0,0.06)">Unidades</th>
+              <th style="text-align:center;padding:8px;border-bottom:1px solid rgba(0,0,0,0.06)">Acciones</th>
+            </tr>
+          </thead>
+          <tbody id="capturedItemsBody" style="display:table-row-group"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Counts history modal (opened by the lupa icon). Lists individual count entries for a code. -->
+    <div id="countsModal" class="modal" role="dialog" aria-modal="true" aria-label="Historial de Conteos">
+      <div class="modal-card" style="max-width:760px;width:90%;">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;">
+          <h3 id="countsTitle" style="margin:0">Historial de Conteos</h3>
+          <div style="display:flex;align-items:center;gap:8px;">
+            <label for="countsRotation" style="font-weight:700;color:#fff;font-size:13px;margin-right:6px;">Rotación:</label>
+            <select id="countsRotation" style="padding:8px;border-radius:8px;border:0;min-width:120px;">
+              <option value="">(Sin selección)</option>
+              <option value="Alta">Alta</option>
+              <option value="Regular">Regular</option>
+              <option value="Baja">Baja</option>
+              <option value="Nulo">Nulo</option>
+            </select>
+          </div>
+        </div>
+        <div style="max-height:320px;overflow:auto;margin-top:8px;background:rgba(255,255,255,0.96);border-radius:8px;padding:8px;color:#111;">
+          <table id="countsTable" style="width:100%;border-collapse:collapse;font-size:13px;">
+            <thead>
+              <tr>
+                <th style="text-align:left;padding:8px;border-bottom:1px solid rgba(0,0,0,0.06)">Fecha</th>
+                <th style="text-align:left;padding:8px;border-bottom:1px solid rgba(0,0,0,0.06)">Tipo</th>
+                <th style="text-align:right;padding:8px;border-bottom:1px solid rgba(0,0,0,0.06)">Cantidad</th>
+                <th style="text-align:left;padding:8px;border-bottom:1px solid rgba(0,0,0,0.06)">Nota</th>
+                <th style="text-align:left;padding:8px;border-bottom:1px solid rgba(0,0,0,0.06)">Caducidad</th>
+                <th style="text-align:center;padding:8px;border-bottom:1px solid rgba(0,0,0,0.06)">Estatus</th>
+              </tr>
+            </thead>
+            <tbody id="countsBody"></tbody>
+          </table>
+        </div>
+        <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:10px;">
+          <button id="countsExport" class="secondary" title="Exportar historial a CSV">Exportar CSV</button>
+          <button id="countsPendFact" class="secondary" title="Marcar como pendiente de facturar">Pendiente de facturar</button>
+          <button id="countsPendEnt" class="secondary" title="Marcar como pendiente de entregar">Pendiente de entregar</button>
+          <button id="countsClose" class="secondary">Cerrar</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Kardex modal: shows product info, registration time and counts history (same info as Lupa) -->
+    <div id="kardexModal" class="modal" role="dialog" aria-modal="true" aria-label="Kardex del Producto">
+      <div class="modal-card" style="max-width:760px;width:90%;">
+        <h3 id="kardexTitle">Kardex</h3>
+
+        <!-- Top info block -->
+        <div style="margin-top:8px;background:rgba(255,255,255,0.96);border-radius:8px;padding:12px;color:#111;display:flex;flex-direction:column;gap:8px;font-size:14px;">
+          <div><strong>Código:</strong> <span id="kardexCode"></span></div>
+          <div><strong>Descripción:</strong> <span id="kardexDesc"></span></div>
+          <div><strong>Grupo:</strong> <span id="kardexGroup"></span></div>
+          <div><strong>Costo:</strong> $<span id="kardexCost"></span></div>
+          <div><strong>Registro:</strong> <span id="kardexRegistered">—</span></div>
+        </div>
+
+        <!-- Counts history table (mirrors the Lupa/Historial columns) -->
+        <div style="max-height:320px;overflow:auto;margin-top:8px;background:rgba(255,255,255,0.96);border-radius:8px;padding:8px;color:#111;">
+          <table id="kardexCountsTable" style="width:100%;border-collapse:collapse;font-size:13px;">
+            <thead>
+              <tr>
+                <th style="text-align:left;padding:8px;border-bottom:1px solid rgba(0,0,0,0.06)">Fecha</th>
+                <th style="text-align:left;padding:8px;border-bottom:1px solid rgba(0,0,0,0.06)">Tipo</th>
+                <th style="text-align:right;padding:8px;border-bottom:1px solid rgba(0,0,0,0.06)">Cantidad</th>
+                <th style="text-align:left;padding:8px;border-bottom:1px solid rgba(0,0,0,0.06)">Nota</th>
+                <th style="text-align:left;padding:8px;border-bottom:1px solid rgba(0,0,0,0.06)">Caducidad</th>
+                <th style="text-align:center;padding:8px;border-bottom:1px solid rgba(0,0,0,0.06)">Estatus</th>
+              </tr>
+            </thead>
+            <tbody id="kardexCountsBody"></tbody>
+          </table>
+        </div>
+
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:10px;">
+
+          <div style="display:flex;justify-content:flex-end;gap:8px;">
+            <button id="kardexClose" class="secondary">Cerrar</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="table-wrap" role="region" aria-label="Lista de artículos">
+      <table id="records">
+        <thead>
+          <tr>
+            <th>Código</th>
+            <th>Descripción</th>
+            <th>Grupo</th>
+            <th class="num">Costo</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>
+
+    <div class="footer">
+      <div style="display:flex;align-items:center;gap:8px;">
+        <button id="export" disabled>Exportar CSV</button>
+
+        <!-- Excel import controls moved here so "Seleccionar archivo" and "Cargar Excel" appear next to Exportar CSV -->
+        <input id="excelInput" type="file" accept=".xlsx,.xls" style="margin-left:8px;padding:8px;border-radius:8px;border:1px solid rgba(0,0,0,0.06);background:#fff;" />
+        <button id="excelImportBtn" class="secondary" title="Cargar códigos desde Excel (columna A) y cruzar con la base" style="padding:10px 12px;border-radius:8px;">Cargar Excel</button>
+
+        <button id="printAll" disabled style="margin-left:8px;">Imprimir todos</button>
+        <button id="exportPdf" disabled style="margin-left:8px;">Exportar PDF</button>
+        <!-- Pallet grouping: generate special QR that contains all grouped codes -->
+        <button id="generatePalletQr" disabled style="margin-left:8px;">Generar QR Pallet</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Initial modal selector -->
+  <div id="moduleModal" class="modal" role="dialog" aria-modal="true" aria-label="Seleccione Modulo">
+    <div class="modal-card">
+      <h3>Seleccione Módulo</h3>
+      <div class="modal-actions">
+        <button id="modInventory" class="primary">1. Captura de Inventario</button>
+        <button id="modReports" class="secondary">2. Generar Reportes</button>
+        <button id="modInventoryReception" class="secondary">3. Captura de Inventario Recepción</button>
+        <button id="modInventoryReception31" class="secondary">5. Generar Informe</button>
+        <button id="modLabels" class="secondary">4. Generar Etiquetas</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- User selector modal for Reception module -->
+  <div id="userSelectModal" class="modal" role="dialog" aria-modal="true" aria-label="Selecciona usuario" style="display:none;">
+    <div class="modal-card" style="max-width:420px;">
+      <h3 style="margin:0 0 6px 0">Selecciona usuario</h3>
+      <div style="display:flex;flex-direction:column;gap:10px;">
+        <label for="userSelect" style="font-weight:700;color:#fff;text-align:left;">Usuario</label>
+        <select id="userSelect" style="padding:10px;border-radius:8px;border:0;background:rgba(255,255,255,0.95);color:#111;">
+          <option value="">-- Seleccione --</option>
+          <option value="Fermin Murillo">1. Fermín Murillo</option>
+          <option value="Lester Gregorio">2. Lester Gregorio</option>
+          <option value="Fernando Gutierrez">3. Fernando Gutierrez</option>
+          <option value="Omar Romero">4. Omar Romero</option>
+          <option value="Luis Callejas">5. Luis Callejas</option>
+        </select>
+        <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:6px;">
+          <button id="userSelectCancel" class="secondary">Cancelar</button>
+          <button id="userSelectConfirm" class="primary">Confirmar</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Ingreso type modal shown after user selection in Reception flow -->
+  <div id="ingressTypeModal" class="modal" role="dialog" aria-modal="true" aria-label="Selecciona tipo de ingreso" style="display:none;">
+    <div class="modal-card" style="max-width:420px;">
+      <h3 style="margin:0 0 6px 0">Tipo de Ingreso</h3>
+      <p class="muted" style="margin:0 0 8px 0;">Seleccione el motivo de la recepción</p>
+      <div style="display:flex;flex-direction:column;gap:10px;margin-top:8px;">
+        <button id="ingressTransfer" class="primary" style="padding:12px;border-radius:8px;">Ingreso por Traspasos</button>
+        <button id="ingressPurchase" class="primary" style="padding:12px;border-radius:8px;">Ingreso por Compras</button>
+        <button id="ingressReturn" class="primary" style="padding:12px;border-radius:8px;">Ingreso por Devolución</button>
+      </div>
+      <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:12px;">
+        <button id="ingressTypeCancel" class="secondary">Cancelar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Module views (hidden by default) -->
+  <div id="inventoryView" class="module-view" style="display:none;">
+    <!-- Inventory view simplified: no separate cards — inventory workflow uses the main list and the "Capturados" panel. -->
+  </div>
+
+  <!-- Labels entry modal: shown before entering Module 4 main window, offers quick actions -->
+  <div id="labelsEntryModal" class="modal" role="dialog" aria-modal="true" aria-label="Acciones Generar Etiquetas" style="display:none;">
+    <div class="modal-card" style="max-width:420px;">
+      <h3 style="margin:0 0 8px 0">Generar Etiquetas — Acciones Rápidas</h3>
+      <p class="muted" style="margin:0 0 12px 0;">Elija la acción que desea realizar antes de entrar al módulo de etiquetas.</p>
+      <div style="display:flex;flex-direction:column;gap:10px;">
+        <button id="labelsEntryGenerateQr" class="primary" style="padding:12px;border-radius:8px;">Generar QR</button>
+        <button id="labelsEntryGenerateCode" class="secondary" style="padding:12px;border-radius:8px;">Generar Código</button>
+        <button id="labelsEntryCancel" class="secondary" style="padding:10px;border-radius:8px;">Cancelar</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="inventoryReceptionView" class="module-view" style="display:none;">
+    <div class="module-card">
+      <h2>Captura de Inventario Recepción</h2>
+      <p class="muted">Módulo de captura enfocado en recepción — funcionalidad equivalente al módulo 1.</p>
+      <div style="margin-top:12px;display:flex;gap:8px;align-items:center;">
+        <button id="backFromReception" class="secondary">← Volver</button>
+        <button id="openMainFromReception" class="primary" style="margin-left:8px;">Abrir lista</button>
+        <!-- QR scanner button for Reception module -->
+        <button id="openQrBtn" class="primary" title="Abrir cámara QR" style="margin-left:auto;display:flex;align-items:center;gap:8px;padding:10px 12px;border-radius:8px;">
+          <!-- simple QR icon (SVG) -->
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+            <rect x="3" y="3" width="6" height="6" stroke="#fff" stroke-width="1.4" rx="1" />
+            <rect x="15" y="3" width="6" height="6" stroke="#fff" stroke-width="1.4" rx="1" />
+            <rect x="3" y="15" width="6" height="6" stroke="#fff" stroke-width="1.4" rx="1" />
+            <rect x="11" y="11" width="2" height="2" fill="#fff"/>
+            <path d="M15 15h4v4" stroke="#fff" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M11 3h2" stroke="#fff" stroke-width="1.4" stroke-linecap="round" />
+            <path d="M3 11h8" stroke="#fff" stroke-width="1.4" stroke-linecap="round" />
+          </svg>
+          Escanear QR
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Duplicate: Module 3.1 - identical to Module 3 -->
+  <div id="inventoryReceptionView31" class="module-view" style="display:none;">
+    <div class="module-card">
+      <h2>5. Generar Informe</h2>
+      <p class="muted">Módulo de captura enfocado en recepción — duplicado del módulo 3 con las mismas funciones.</p>
+      <div style="margin-top:12px;display:flex;gap:8px;align-items:center;">
+        <button id="backFromReception31" class="secondary">← Volver</button>
+        <button id="openMainFromReception31" class="primary" style="margin-left:8px;">Abrir lista</button>
+        <!-- QR scanner button for Reception module duplicate -->
+        <button id="openQrBtn31" class="primary" title="Abrir cámara QR" style="margin-left:auto;display:flex;align-items:center;gap:8px;padding:10px 12px;border-radius:8px;">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+            <rect x="3" y="3" width="6" height="6" stroke="#fff" stroke-width="1.4" rx="1" />
+            <rect x="15" y="3" width="6" height="6" stroke="#fff" stroke-width="1.4" rx="1" />
+            <rect x="3" y="15" width="6" height="6" stroke="#fff" stroke-width="1.4" rx="1" />
+            <rect x="11" y="11" width="2" height="2" fill="#fff"/>
+            <path d="M15 15h4v4" stroke="#fff" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M11 3h2" stroke="#fff" stroke-width="1.4" stroke-linecap="round" />
+            <path d="M3 11h8" stroke="#fff" stroke-width="1.4" stroke-linecap="round" />
+          </svg>
+          Escanear QR
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <div id="reportsView" class="module-view" style="display:none;">
+    <div class="module-card">
+      <h2>Generar Reportes</h2>
+      <p class="muted">Genera reportes y exportaciones desde aquí.</p>
+      <div style="margin-top:12px;">
+        <button id="backFromReports" class="secondary">← Volver</button>
+        <button id="openMainFromReports" class="primary" style="margin-left:8px;">Abrir lista</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="labelsView" class="module-view" style="display:none;">
+    <div class="module-card">
+      <h2>Generar Etiquetas</h2>
+      <p class="muted">Crea e imprime etiquetas para artículos aquí.</p>
+
+      <div style="margin-top:12px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+        <button id="backFromLabels" class="secondary">← Volver</button>
+        <button id="openMainFromLabels" class="primary" style="margin-left:8px;">Abrir lista</button>
+
+        <!-- Quick register input: enter code and register to print labels -->
+        <div style="margin-left:auto;display:flex;gap:8px;align-items:center;">
+          <input id="labelCodeInput" type="text" placeholder="Código a etiquetar" style="padding:10px;border-radius:8px;border:1px solid rgba(0,0,0,0.06);min-width:180px" />
+          <button id="labelRegisterBtn" class="primary" title="Registrar código y generar etiquetas" style="padding:10px 12px;border-radius:8px;">Registrar</button>
+          <button id="labelReportBtn" class="secondary" title="Reporte: agregar fecha/ubicación" style="padding:10px 12px;border-radius:8px;">Reporte</button>
+          <button id="labelGenerateQrBtn" class="secondary" title="Generar vista previa QR para el código" style="padding:10px 12px;border-radius:8px;">Generar QR</button>
+          <button id="labelGenerateCodeBtn" class="secondary" title="Generar vista previa de código (texto) para el código" style="padding:10px 12px;border-radius:8px;">Generar Código</button>
+        </div>
+
+
+      </div>
+
+      <!-- Modal: ask number of labels -->
+      <div id="labelCountModal" class="modal" role="dialog" aria-modal="true" aria-label="Número de etiquetas" style="display:none;">
+        <div class="modal-card" style="max-width:360px;">
+          <h3 style="margin:0 0 8px 0">Número de etiquetas</h3>
+          <p class="muted" style="margin:0 0 10px 0;">Ingrese cuántas etiquetas desea imprimir para el código.</p>
+          <input id="labelCountInput" type="number" min="1" value="1" style="padding:10px;border-radius:8px;border:1px solid rgba(0,0,0,0.06);width:100%;" />
+          <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:12px;">
+            <button id="labelCountCancel" class="secondary">Cancelar</button>
+            <button id="labelCountConfirm" class="primary">Generar</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Report options modal: choose which additional label info to add -->
+      <div id="labelReportModal" class="modal" role="dialog" aria-modal="true" aria-label="Opciones de Reporte" style="display:none;">
+        <div class="modal-card" style="max-width:360px;">
+          <h3 style="margin:0 0 8px 0">Reporte - Opciones</h3>
+          <p class="muted" style="margin:0 0 10px 0;">Seleccione las opciones que desea agregar a la etiqueta</p>
+          <div style="display:flex;flex-direction:column;gap:10px;">
+            <label style="display:flex;align-items:center;gap:8px;">
+              <input id="reportAddFecha" type="checkbox" />
+              <span style="font-weight:700;color:#fff">Agregar fecha de elaboración</span>
+            </label>
+            <label style="display:flex;align-items:center;gap:8px;">
+              <input id="reportAddUbic" type="checkbox" />
+              <span style="font-weight:700;color:#fff">Agregar ubicación</span>
+            </label>
+          </div>
+          <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:12px;">
+            <button id="labelReportCancel" class="secondary">Cancelar</button>
+            <button id="labelReportConfirm" class="primary">Aceptar</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Hidden printable area: populated dynamically -->
+      <div id="labelPrintArea" style="display:none;"></div>
+
+    </div>
+  </div>
+
+  <!-- Existence modal: two-step - ask "Existencia en sistema" first, then "Existencia física" -->
+  <div id="existModal" class="modal" role="dialog" aria-modal="true" aria-label="Existencia">
+    <div class="modal-card" style="max-width:420px;">
+      <div style="display:flex;align-items:center;justify-content:space-between;">
+        <h3 id="existTitle">Cantidad por enviar</h3>
+      </div>
+
+      <div style="display:flex;flex-direction:column;gap:10px;margin-top:8px;color:#fff;">
+        <div style="text-align:center;">
+          <div id="existCode" style="font-weight:800;font-size:16px;"></div>
+          <div id="existDesc" style="font-weight:700;margin-top:6px;"></div>
+        </div>
+
+        <!-- system existence input (step 1) -->
+        <label style="font-weight:700;margin-top:6px" id="labelSystem">Registrar unidades</label>
+        <input id="existSystemInput" type="number" inputmode="numeric" min="0" style="padding:10px;border-radius:8px;border:0" />
+
+        <!-- physical existence input (step 2) - hidden until system saved -->
+        <div id="physicalSection" style="display:none;">
+          <label style="font-weight:700;margin-top:6px;display:block">Registrar conteo</label>
+
+          <!-- first: physical count input (registrar conteo) -->
+          <div style="display:flex;gap:8px;align-items:center;margin-top:8px;">
+            <input id="existPhysical" type="number" inputmode="numeric" min="0" placeholder="registrar conteo" style="flex:1;padding:10px;border-radius:8px;border:0" />
+            <!-- calculator button: opens mini-calculator -->
+            <button id="openCalcBtn" type="button" title="Abrir calculadora" style="width:44px;height:44px;border-radius:8px;border:1px solid rgba(0,0,0,0.06);background:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer;">
+              <!-- simple calculator SVG icon -->
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                <rect x="5" y="3" width="14" height="18" rx="2" stroke="#333" stroke-width="1.2" fill="none"/>
+                <path d="M8 7h8" stroke="#333" stroke-width="1.4" stroke-linecap="round"/>
+                <circle cx="10" cy="12" r="1" fill="#333"/>
+                <circle cx="14" cy="12" r="1" fill="#333"/>
+                <circle cx="10" cy="15" r="1" fill="#333"/>
+                <circle cx="14" cy="15" r="1" fill="#333"/>
+              </svg>
+            </button>
+          </div>
+
+          <!-- second: Fecha de caducidad (shown only when status = Caducado) -->
+          <div id="statusExpiryWrap" style="display:none;margin-top:8px;">
+            <label style="font-weight:700;display:block;margin-bottom:6px;">Fecha de caducidad</label>
+            <input id="statusExpiry" type="date" style="width:100%;padding:8px;border-radius:8px;border:1px solid rgba(0,0,0,0.06);" />
+          </div>
+
+          <!-- third: conditional observations for Caducado / Dañado -->
+          <div id="statusObservations" style="display:none;margin-top:8px;">
+            <label style="font-weight:700;display:block;margin-bottom:6px;">Observaciones</label>
+            <textarea id="statusObs" rows="3" style="width:100%;padding:8px;border-radius:8px;border:1px solid rgba(0,0,0,0.06);"></textarea>
+          </div>
+
+          <!-- photo capture: required when status = Caducado or Dañado/Contaminado -->
+          <div id="photoWrap" style="display:none;margin-top:8px;">
+            <label style="font-weight:700;display:block;margin-bottom:6px;">Fotografía del producto (requerida)</label>
+            <div style="display:flex;gap:8px;align-items:center;">
+              <!-- use capture to request camera on mobile; accept images only -->
+              <!-- hidden file input used to open camera / select image; triggered by visible "Captura evidencia" button -->
+              <input id="photoInput" type="file" accept="image/*" capture="environment" style="display:none;" />
+              <button id="captureEvidenceBtn" type="button" title="Capturar evidencia" style="flex:1;padding:10px;border-radius:8px;border:1px solid rgba(0,0,0,0.06);background:var(--accent);color:#fff;cursor:pointer;min-width:120px;">
+                Capturar evidencia
+              </button>
+              <button id="photoClearBtn" type="button" title="Eliminar foto" style="padding:8px;border-radius:8px;border:1px solid rgba(0,0,0,0.06);background:#fff;cursor:pointer;">Eliminar</button>
+            </div>
+            <div id="photoPreviewWrap" style="margin-top:8px;display:none;">
+              <img id="photoPreview" src="" alt="Previsualización foto" style="max-width:100%;border-radius:8px;border:1px solid rgba(0,0,0,0.06);" />
+            </div>
+          </div>
+
+          
+
+          
+        </div>
+
+        <div style="display:flex;gap:8px;justify-content:space-between;margin-top:6px;">
+          <div>
+            <button id="existCancel" class="secondary" style="padding:8px 12px;">Cancelar</button>
+          </div>
+          <div>
+            <button id="existSave" class="primary" style="padding:8px 12px;">Guardar</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- simple on-screen calculator (hidden by default) -->
+  <div id="miniCalc" aria-hidden="true" class="mini-calc" style="display:none;">
+    <div class="calc-display" id="calcDisplay">0</div>
+    <div class="calc-keys">
+      <button class="calc-key" data-val="7">7</button>
+      <button class="calc-key" data-val="8">8</button>
+      <button class="calc-key" data-val="9">9</button>
+      <button class="calc-op" data-op="/">÷</button>
+
+      <button class="calc-key" data-val="4">4</button>
+      <button class="calc-key" data-val="5">5</button>
+      <button class="calc-key" data-val="6">6</button>
+      <button class="calc-op" data-op="*">×</button>
+
+      <button class="calc-key" data-val="1">1</button>
+      <button class="calc-key" data-val="2">2</button>
+      <button class="calc-key" data-val="3">3</button>
+      <button class="calc-op" data-op="-">−</button>
+
+      <button class="calc-key" data-val="0">0</button>
+      <button class="calc-key" data-val=".">.</button>
+      <button class="calc-eq" id="calcEquals">=</button>
+      <button class="calc-op" data-op="+">+</button>
+
+      <button class="calc-action" id="calcClear">C</button>
+      <button class="calc-action" id="calcPaste" title="Pegar resultado en existencia física">Pegar ↵</button>
+    </div>
+
+    <!-- bottom area with close button -->
+    <div style="padding:8px;border-top:1px solid rgba(0,0,0,0.04);background:linear-gradient(180deg,rgba(255,255,255,0.02),transparent);">
+      <button id="calcClose" class="calc-action" style="width:100%;padding:10px;border-radius:8px;background:#f5f5f5;border:1px solid rgba(0,0,0,0.06);">Cerrar</button>
+    </div>
+  </div>
+
+  <script src="./dataLoader.js"></script>
+  <script src="./utils.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>

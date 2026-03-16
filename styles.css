@@ -1,0 +1,405 @@
+:root{
+  --bg:#fbfbfb;
+  --card:#ffffff;
+  --muted:#666;
+  --accent:#c94f2c;
+  --gap:10px;
+  font-size:14px;
+  --wallpaper: url("./ChatGPT Image 14 ene 2026, 10_33_24.png");
+}
+*{box-sizing:border-box}
+
+/* full-screen wallpaper with a subtle light overlay to keep contrast but preserve image sharpness */
+html,body{
+  height:100%;
+  margin:0;
+  font-family:Inter,system-ui,Segoe UI,Roboto,"Helvetica Neue",Arial;
+  /* reduced overlay opacity and removed fixed attachment so the source image renders crisper */
+  background:
+    linear-gradient(rgba(255,255,255,0.12), rgba(250,250,250,0.12)),
+    var(--wallpaper);
+  background-size:cover;
+  background-position:center center;
+  background-repeat:no-repeat;
+  background-attachment:scroll;
+  -webkit-font-smoothing:antialiased;
+  -moz-osx-font-smoothing:grayscale;
+}
+
+/* make the main app panels slightly translucent so the wallpaper shows through */
+#app{display:flex;flex-direction:column;padding:12px;gap:10px;min-height:100vh;background:transparent;border-radius:0;box-shadow:none}
+.topbar{display:flex;gap:8px}
+.topbar input[type=search],.topbar select{flex:1;padding:10px;border:1px solid rgba(0,0,0,0.08);border-radius:8px;background:rgba(255,255,255,0.9)}
+.topbar button{padding:10px 12px;border-radius:8px;border:0;background:var(--accent);color:#fff}
+.summary{display:flex;justify-content:space-between;padding:8px 10px;color:var(--muted);font-weight:600}
+.table-wrap{
+  flex:1;
+  overflow:auto;
+  background: transparent; /* removed white panel */
+  border-radius:8px;
+  padding:6px;
+  border:0;
+  /* keep layout but allow wallpaper to show through */
+}
+
+/* Captured list styles */
+.captured-list{
+  /* allow the captured panel to expand more on wider viewports while still keeping comfortable padding on small screens */
+  max-width:980px;
+  width:100%;
+  background:rgba(255,255,255,0.92);
+  border-radius:8px;
+  padding:8px;
+  margin-bottom:8px;
+  border:1px solid rgba(0,0,0,0.05);
+}
+.captured-list h4{margin:0 0 6px 0;font-size:14px;color:#333}
+.captured-list .cap-item{display:flex;justify-content:space-between;gap:8px;padding:6px;border-radius:6px;background:rgba(250,250,250,0.95);border:1px solid rgba(0,0,0,0.03);font-size:13px}
+.captured-list .cap-left{font-weight:700}
+.captured-list .cap-right{color:var(--muted);min-width:160px;text-align:right}
+table{width:100%;border-collapse:collapse;font-size:13px}
+
+/* Reception-mode specific tweaks:
+   - slightly shift Units column to the left (via left alignment + padding)
+   - alternate row contrast for better scanning in reception flow */
+.captured-list.reception-mode tbody tr:nth-child(odd){
+  background: rgba(249, 246, 244, 0.96);
+}
+.captured-list.reception-mode tbody tr:nth-child(even){
+  background: rgba(255, 255, 255, 0.98);
+}
+.captured-list.reception-mode tbody td{
+  transition: background-color 160ms ease;
+}
+/* target the Units column (third column in the reception table layout) */
+.captured-list.reception-mode tbody tr td:nth-child(3){
+  text-align: left !important;
+  padding-left: 12px !important; /* slight left offset */
+  color: #222;
+}
+thead th{position:sticky;top:0;background:rgba(247,247,247,0.9);padding:8px;text-align:left;border-bottom:1px solid rgba(0,0,0,0.06)}
+tbody td{padding:8px;border-bottom:1px dashed rgba(0,0,0,0.04)}
+tbody tr:nth-child(even){background:rgba(255,255,255,0.92)}
+.num{text-align:right}
+.footer{display:flex;justify-content:flex-end;gap:8px;padding-top:6px}
+#export{padding:8px 12px;border-radius:8px;border:1px solid #ddd;background:#fff}
+
+/* Inventory module: make the card fully transparent so wallpaper shows through but text remains readable */
+#inventoryView .inventory-card{
+  background: transparent;
+  border: 1px solid rgba(255,255,255,0.06);
+  box-shadow: none;
+  color: #fff;
+  padding:18px;
+  max-width:660px;
+  width:100%;
+  border-radius:12px;
+  /* subtle backdrop to keep legibility on busy wallpaper */
+  backdrop-filter: blur(3px) saturate(0.98);
+}
+
+/* Module 3 (Captura de Inventario Recepción): hide the module card shown at the bottom of the main window */
+#inventoryReceptionView .module-card {
+  display: none !important;
+}
+
+/* Modal styles for initial module selector */
+.modal{
+  position:fixed;
+  inset:0;
+  display:none; /* shown via JS */
+  align-items:center;
+  justify-content:center;
+  background:linear-gradient(rgba(0,0,0,0.35), rgba(0,0,0,0.35));
+  z-index:1000;
+  padding:20px;
+}
+.modal-card{
+  width:100%;
+  max-width:420px;
+  /* satin royal-blue at ~50% transparency with a subtle vertical sheen */
+  background: linear-gradient(180deg, rgba(11,61,145,0.55), rgba(11,61,145,0.45));
+  border-radius:12px;
+  padding:18px;
+  box-shadow:0 8px 40px rgba(0,0,0,0.18);
+  display:flex;
+  flex-direction:column;
+  gap:12px;
+  text-align:center;
+  color:#fff; /* default text color for contrast on the blue background */
+  border: 1px solid rgba(255,255,255,0.06);
+}
+.modal-card h3{margin:0;font-size:18px;color:#ffffff}
+.modal-actions{display:flex;gap:10px;flex-direction:column}
+.modal-actions .primary,
+.modal-actions .secondary{
+  padding:14px 12px;
+  border-radius:10px;
+  border:0;
+  font-weight:700;
+  font-size:15px;
+  min-height:48px;
+  cursor:pointer;
+  touch-action:manipulation;
+}
+.modal-actions .primary{background:var(--accent);color:#fff}
+.modal-actions .secondary{background:#f0f0f0;color:#333}
+
+/* Ensure focusable and visible on small screens */
+@media (max-width:520px){
+  .topbar{flex-direction:column}
+  .summary{font-size:12px}
+  thead th{font-size:12px}
+  .modal-card{padding:14px;max-width:100%}
+  .modal-actions{gap:8px}
+  .modal-actions .primary,.modal-actions .secondary{font-size:16px;min-height:52px}
+}
+
+/* Physical status option group: framed selectable "pills" with clear selected state */
+.phys-status-group{ display:flex; gap:8px; align-items:center; }
+.phys-status-group label{
+  display:flex;
+  align-items:center;
+  gap:8px;
+  padding:8px 12px;
+  border-radius:10px;
+  border:1px solid rgba(0,0,0,0.08);
+  background: linear-gradient(180deg, rgba(255,255,255,0.98), rgba(250,250,250,0.98));
+  cursor:pointer;
+  user-select:none;
+  font-weight:600;
+  color: #333;
+  transition: background-color 160ms, border-color 160ms, color 160ms, box-shadow 160ms;
+  min-width:110px;
+  justify-content:center;
+}
+
+/* hide native radio visuals (we'll use the label as the visual control) */
+.phys-status-group label input[type="radio"]{
+  position:absolute;
+  opacity:0;
+  pointer-events:none;
+  width:0;
+  height:0;
+}
+
+/* normal unselected span */
+.phys-status-group label span{ display:inline-block; }
+
+/* show a subtle lift on hover */
+.phys-status-group label:hover{
+  box-shadow: 0 6px 18px rgba(0,0,0,0.06);
+}
+
+/* selected state: style the span when its radio is checked (input is first child) */
+.phys-status-group label input[type="radio"]:checked + span,
+.phys-status-group label input[type="radio"]:checked{
+  /* stronger accent background and white text for the selected option */
+}
+.phys-status-group label input[type="radio"]:checked + span{
+  background: transparent;
+  color: #fff;
+}
+
+/* to style the whole pill when checked we rely on the adjacent span and the label itself:
+   target the label by using the input:checked and then styling its sibling span and using box-shadow on label */
+.phys-status-group label input[type="radio"]:checked{
+  /* no visual for the input itself, but use selector to apply styles to the label via more specific rule below */
+}
+
+/* Apply checked styles by selecting the span then tracing back visually via stronger selectors */
+.phys-status-group label input[type="radio"]:checked + span{
+  /* set label background using the span's background by making the span fill */
+  padding:6px 0;
+  width:100%;
+  display:block;
+  text-align:center;
+}
+
+/* A more explicit rule: style the label when its input is checked (works because input is inside the label) */
+.phys-status-group label input[type="radio"]:checked ~ * {}
+
+/* Final visual for checked label using :has() where supported, with a fallback using the checked + span trick:
+   - Use :has(selector) in modern browsers to style label directly; fallback keeps the span styled. */
+@supports(selector(:has(*))) {
+  .phys-status-group label:has(input[type="radio"]:checked){
+    background: var(--accent);
+    border-color: rgba(0,0,0,0.06);
+    color: #fff;
+    box-shadow: 0 6px 20px rgba(201,79,44,0.12);
+  }
+  .phys-status-group label:has(input[type="radio"]:checked) span{ color:#fff; }
+}
+/* Fallback for browsers without :has(): style via checked + span and make span occupy whole pill */
+.phys-status-group label input[type="radio"]:checked + span{
+  background: var(--accent);
+  color: #fff;
+  border-radius:8px;
+  padding:6px 8px;
+  display:inline-block;
+  min-width:100%;
+  box-sizing:border-box;
+}
+
+/* small responsive tweak: stack pills on very narrow screens */
+@media (max-width:360px){
+  .phys-status-group{ flex-wrap:wrap; gap:6px; }
+  .phys-status-group label{ min-width:48%; }
+}
+
+/* Hide the Código, Descripción, Grupo and Costo columns visually only for the main #records table (keeps other tables like "Capturados" visible) */
+#records thead th:nth-child(1),
+#records tbody td:nth-child(1),
+#records thead th:nth-child(2),
+#records tbody td:nth-child(2),
+#records thead th:nth-child(3),
+#records tbody td:nth-child(3),
+#records thead th:nth-child(4),
+#records tbody td:nth-child(4) {
+  display: none;
+}
+
+/* Captured-list table tweaks to match app visuals */
+.captured-list table{background:rgba(255,255,255,0.96);border-radius:6px}
+.captured-list tbody tr td{
+  padding:12px;
+  border-bottom:1px dashed rgba(0,0,0,0.04);
+  font-size:14px;
+  vertical-align: middle;
+}
+/* stronger alternating colors for the general captured-list (non-reception) */
+.captured-list tbody tr:nth-child(odd){
+  background: #eaf6ff; /* soft blue tint */
+}
+.captured-list tbody tr:nth-child(even){
+  background: #f7f8fa; /* light gray tint */
+}
+/* subtle hover lift for readability */
+.captured-list tbody tr:hover{
+  background: linear-gradient(180deg, rgba(255,255,255,0.6), rgba(255,255,255,0.4));
+  box-shadow: inset 0 0 0 9999px rgba(255,255,255,0.02);
+}
+.captured-list thead th{background:transparent}
+
+/* Suggestions dropdown under the search input */
+.suggestions{
+  position:absolute;
+  left:0;
+  right:0;
+  top:calc(100% + 6px);
+  background:rgba(255,255,255,0.97);
+  border:1px solid rgba(0,0,0,0.06);
+  border-radius:8px;
+  box-shadow:0 6px 20px rgba(0,0,0,0.08);
+  max-height:240px;
+  overflow:auto;
+  z-index:800;
+  display:none;
+  font-size:13px;
+}
+.suggestions[data-visible="true"]{display:block}
+.suggestions .item{
+  padding:8px 10px;
+  border-bottom:1px solid rgba(0,0,0,0.04);
+  cursor:pointer;
+  user-select:none;
+}
+.suggestions .item:last-child{border-bottom:0}
+.suggestions .item:hover{background:rgba(250,246,244,0.9)}
+.suggestions .muted{color:var(--muted);font-size:12px}
+
+/* make table rows appear and behave clickable so users can select a código from the list */
+tbody tr{cursor:pointer}
+tbody tr td{user-select:text}
+
+/* small adjustments for the existence modal inputs */
+#existModal .modal-card{max-width:420px}
+#existModal input[type="number"]{width:100%;box-sizing:border-box}
+
+/* placeholder styling specifically for the physical count input to appear light-gray and italic */
+#existPhysical::placeholder { color: #9aa0a6; font-style: italic; opacity: 1; } /* opacity:1 ensures consistent color across browsers */
+/* also include vendor-prefixed selectors for broader support */
+#existPhysical::-webkit-input-placeholder { color: #9aa0a6; font-style: italic; }
+#existPhysical:-ms-input-placeholder { color: #9aa0a6; font-style: italic; }
+
+#existModal .muted{opacity:0.9}
+
+/* Ensure Kardex modal content is left-aligned and items start at the left */
+#kardexModal .modal-card{
+  text-align: left;
+  align-items: flex-start;
+}
+
+/* Mini calculator positioned lower-right, touch friendly */
+.mini-calc{
+  position:fixed;
+  right:12px;
+  bottom:12px;
+  width:220px;
+  /* satin royal-blue ~ rgb(11,61,145) at 30% opacity */
+  background: linear-gradient(180deg, rgba(11,61,145,0.30), rgba(11,61,145,0.28));
+  border-radius:10px;
+  box-shadow:0 8px 30px rgba(0,0,0,0.18);
+  z-index:1200;
+  user-select:none;
+  display:flex;
+  flex-direction:column;
+  overflow:hidden;
+  font-family:inherit;
+}
+.mini-calc .calc-display{
+  padding:10px;
+  font-size:18px;
+  text-align:right;
+  border-bottom:1px solid rgba(0,0,0,0.06);
+  background:linear-gradient(180deg,#fff,#fbfbfb);
+}
+.mini-calc .calc-keys{
+  display:grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap:6px;
+  padding:8px;
+}
+.mini-calc button{
+  padding:10px;
+  font-size:15px;
+  border-radius:6px;
+  border:1px solid rgba(0,0,0,0.06);
+  background:#fff;
+  cursor:pointer;
+  min-height:40px;
+  touch-action:manipulation;
+}
+.mini-calc .calc-op{ background:#f4f4f4 }
+.mini-calc .calc-eq{ grid-column:3 / span 1; background:var(--accent); color:#fff; border-color:transparent }
+.mini-calc .calc-action{ grid-column:1 / span 2; background:#f9f9f9 }
+@media (max-width:520px){
+  .mini-calc{ right:8px; bottom:8px; width:200px }
+  .mini-calc .calc-display{ font-size:16px }
+}
+
+/* Physical existence card: make it a subtle low-transparency light-gray card with reduced transparency and clear text */
+#physicalSection{
+  background: rgba(245,245,245,0.98); /* light gray, nearly opaque */
+  border: 1px solid rgba(0,0,0,0.06);
+  color: #111;
+  padding: 12px;
+  border-radius: 8px;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.04);
+  /* ensure it stands out inside the modal and remains compact on small screens */
+  max-width: 100%;
+}
+
+/* when inside the existence modal, make sure inputs contrast well against the gray panel */
+#physicalSection input,
+#physicalSection textarea,
+#physicalSection button{
+  background: #fff;
+  color: #111;
+  border: 1px solid rgba(0,0,0,0.06);
+}
+
+/* small-screen tweak: keep padding comfortable */
+@media (max-width:420px){
+  #physicalSection{ padding:10px; border-radius:6px; }
+}
